@@ -1,8 +1,6 @@
 Rails.application.routes.draw do
   root "conferences#index" # Сделаем список конференций главной страницей сайта
 
-  get "ui_kit", to: "ui_kit#index" if Rails.env.development?
-
   devise_for :users
 
   resources :conferences do

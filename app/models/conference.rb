@@ -1,4 +1,5 @@
 class Conference < ApplicationRecord
+  MAX_FILTER_VALUES = 10
   CATALOG_ANY = "any".freeze
   INDEXING_COLUMNS = { "scopus" => "is_scopus", "elibrary" => "is_elibrary" }.freeze
 
@@ -18,8 +19,6 @@ class Conference < ApplicationRecord
   validate :submission_deadline_before_start_date
 
   scope :upcoming, -> { where("submission_deadline >= ?", Date.current).order(start_date: :asc) }
-  scope :scopus, -> { where(is_scopus: true) }
-  scope :elibrary, -> { where(is_elibrary: true) }
   scope :in_location, ->(locations) {
     cities = Conference.normalize_locations(locations)
     cities.empty? ? all : where(location: cities)
@@ -41,7 +40,7 @@ class Conference < ApplicationRecord
   end
 
   def self.normalize_locations(locations)
-    Array(locations).map(&:to_s).reject(&:blank?).uniq
+    Array(locations).map(&:to_s).reject(&:blank?).uniq.first(MAX_FILTER_VALUES)
   end
 
   def self.indexing_key(kinds, match = nil)

@@ -9,7 +9,7 @@ RSpec.describe User, type: :model do
       location: "Москва",
       start_date: Date.today + 10.days,
       end_date: Date.today + 12.days,
-      submission_deadline: Date.today + 5.days,
+      submission_deadline: Date.current + 5.days,
       website_url: "https://example.com"
     )
   end

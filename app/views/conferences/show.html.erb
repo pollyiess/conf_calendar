@@ -48,10 +48,9 @@
       <p class="whitespace-pre-line leading-relaxed"><%= @conference.description %></p>
     </div>
 
-    <!-- Действия -->
     <div class="flex flex-wrap items-center gap-3 pt-6 border-t border-slate-100">
-      <% if @conference.website_url.present? %>
-        <%= link_to "Подать заявку", @conference.website_url, target: "_blank", rel: "noopener",
+      <% if (site_url = external_url(@conference.website_url)) %>
+        <%= link_to "Подать заявку", site_url, target: "_blank", rel: "noopener",
               class: "px-6 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors cursor-pointer" %>
       <% end %>
 

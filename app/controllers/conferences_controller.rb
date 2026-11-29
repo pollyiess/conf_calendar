@@ -6,7 +6,7 @@ class ConferencesController < ApplicationController
   def index
     @filters = filter_params
     @conferences = Conference.filtered(@filters)
-    @locations = Conference.published.distinct.order(:location).pluck(:location)
+    @locations = Conference.published.upcoming.reorder(:location).distinct.pluck(:location)
   end
 
   def show; end
