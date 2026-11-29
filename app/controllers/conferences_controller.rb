@@ -52,7 +52,7 @@ class ConferencesController < ApplicationController
   end
 
   def filter_params
-    params.permit(:indexing, :location)
+    params.permit(:match, :indexing, :location, indexing: [], location: [])
   end
 
   def conference_params

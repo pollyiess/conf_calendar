@@ -1,31 +1,31 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-
   <div class="mb-8">
     <h1 class="text-3xl font-bold text-gray-900 tracking-tight">Предстоящие конференции</h1>
   </div>
 
-  <%= form_with url: conferences_path, method: :get,
-        class: "flex flex-wrap items-center gap-3 mb-6",
-        data: { turbo_frame: "conferences_list", turbo_action: "advance" } do %>
-    
-    <%= select_tag :indexing,
-          options_for_select([ [ "Любая индексация", "" ], [ "Scopus", "scopus" ], [ "eLibrary", "elibrary" ] ], @filters[:indexing]),
-          class: "rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" %>
-          
-    <%= select_tag :location,
-          options_for_select([ [ "Все города", "" ] ] + @locations, @filters[:location]),
-          class: "rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" %>
-          
-    <%= submit_tag "Применить", name: nil, 
-          class: "px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl cursor-pointer transition-colors" %>
-          
-    <%= link_to "Сбросить", conferences_path, 
-          data: { turbo_frame: "conferences_list", turbo_action: "advance" },
-          class: "px-4 py-2 text-sm text-slate-600 hover:text-slate-900 transition-colors" %>
+    <%= form_with url: conferences_path, method: :get,
+        class: "flex flex-wrap items-center gap-2 mb-6",
+        data: { controller: "filters", action: "change->filters#submit",
+                turbo_frame: "conferences_list", turbo_action: "advance" } do %>
+
+    <%= render "conferences/filter_dropdown",
+          title: "Индексация", name: "indexing",
+          options: [ [ "Scopus", "scopus" ], [ "eLibrary", "elibrary" ] ],
+          selected: @filters[:indexing] %>
+
+    <%= render "conferences/filter_dropdown",
+          title: "Город", name: "location",
+          options: @locations.map { |city| [ city, city ] },
+          selected: @filters[:location] %>
+
+    <%= button_tag "Сбросить все", type: "button", data: { action: "filters#reset" },
+          class: "px-3 py-2 text-sm text-slate-500 hover:text-slate-900 transition-colors cursor-pointer" %>
   <% end %>
 
   <%= turbo_frame_tag "conferences_list", data: { turbo_action: "advance" } do %>
-    <%= turbo_stream_from(*Conference.catalog_stream(indexing: @filters[:indexing], location: @filters[:location])) %>
+    <% Conference.catalog_streams_for(indexing: @filters[:indexing], match: @filters[:match], location: @filters[:location]).each do |stream| %>
+      <%= turbo_stream_from(*stream) %>
+    <% end %>
 
     <div id="conferences_grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       <div class="hidden only:block col-span-full text-center py-16 bg-white rounded-2xl border border-slate-200 shadow-sm">
@@ -35,5 +35,4 @@
       <%= render partial: "conferences/catalog_item", collection: @conferences, as: :conference %>
     </div>
   <% end %>
-
 </div>

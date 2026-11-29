@@ -1,5 +1,6 @@
 class Conference < ApplicationRecord
   CATALOG_ANY = "any".freeze
+  INDEXING_COLUMNS = { "scopus" => "is_scopus", "elibrary" => "is_elibrary" }.freeze
 
   after_create_commit  :broadcast_to_catalog
   after_destroy_commit :broadcast_removal_from_catalog
@@ -19,19 +20,65 @@ class Conference < ApplicationRecord
   scope :upcoming, -> { where("submission_deadline >= ?", Date.current).order(start_date: :asc) }
   scope :scopus, -> { where(is_scopus: true) }
   scope :elibrary, -> { where(is_elibrary: true) }
-  scope :in_location, ->(loc) { loc.present? ? where(location: loc) : all }
-  scope :indexed_in, ->(kind) {
-    case kind
-    when "scopus" then scopus
-    when "elibrary" then elibrary
-    else all
+  scope :in_location, ->(locations) {
+    cities = Conference.normalize_locations(locations)
+    cities.empty? ? all : where(location: cities)
+  }
+  scope :indexed_in, ->(kinds, match = "any") {
+    selected = Conference.normalize_indexing(kinds)
+    next all if selected.empty?
+
+    columns = selected.map { |kind| INDEXING_COLUMNS.fetch(kind) }
+    if match.to_s == "all"
+      where(columns.index_with(true))
+    else
+      where(columns.map { |column| Conference.arel_table[column].eq(true) }.reduce(:or))
     end
   }
 
-  def self.catalog_stream(indexing: nil, location: nil)
-    indexing_key = %w[scopus elibrary].include?(indexing.to_s) ? indexing.to_s : CATALOG_ANY
-    location_key = location.present? ? Digest::SHA1.hexdigest(location.to_s)[0, 16] : CATALOG_ANY
-    [ "catalog", indexing_key, location_key ]
+  def self.normalize_indexing(kinds)
+    Array(kinds).map(&:to_s) & INDEXING_COLUMNS.keys
+  end
+
+  def self.normalize_locations(locations)
+    Array(locations).map(&:to_s).reject(&:blank?).uniq
+  end
+
+  def self.indexing_key(kinds, match = nil)
+    selected = normalize_indexing(kinds).sort
+    return CATALOG_ANY if selected.empty?
+
+    key = selected.join("_")
+    selected.size > 1 && match.to_s == "all" ? "#{key}_all" : key
+  end
+
+  def self.location_key(location)
+    location.present? ? Digest::SHA1.hexdigest(location.to_s)[0, 16] : CATALOG_ANY
+  end
+
+  def self.catalog_stream(indexing: nil, match: nil, location: nil)
+    [ "catalog", indexing_key(indexing, match), location_key(location) ]
+  end
+
+  def self.catalog_streams_for(indexing: nil, match: nil, location: nil)
+    indexing_part = indexing_key(indexing, match)
+    cities = normalize_locations(location)
+    location_keys = cities.empty? ? [ CATALOG_ANY ] : cities.map { |city| location_key(city) }
+    location_keys.uniq.map { |key| [ "catalog", indexing_part, key ] }
+  end
+
+  def indexing_keys
+    mine = INDEXING_COLUMNS.select { |_kind, column| self[column] }.keys
+    kinds = INDEXING_COLUMNS.keys.sort
+    keys = [ CATALOG_ANY ]
+
+    (1..kinds.size).each do |size|
+      kinds.combination(size).each do |subset|
+        keys << Conference.indexing_key(subset, "any") if (subset & mine).any?
+        keys << Conference.indexing_key(subset, "all") if subset.size > 1 && (subset - mine).empty?
+      end
+    end
+    keys.uniq
   end
 
   def listed_in_catalog?
@@ -39,17 +86,15 @@ class Conference < ApplicationRecord
   end
 
   def catalog_streams
-    indexings = [ nil ]
-    indexings << "scopus"   if is_scopus?
-    indexings << "elibrary" if is_elibrary?
-
-    indexings.product([ nil, location ]).map do |indexing, loc|
-      Conference.catalog_stream(indexing: indexing, location: loc)
+    indexing_keys.product([ nil, location ]).map do |indexing_key, loc|
+      [ "catalog", indexing_key, Conference.location_key(loc) ]
     end.uniq
   end
 
   def self.filtered(params)
-    published.upcoming.indexed_in(params[:indexing]).in_location(params[:location])
+    published.upcoming
+             .indexed_in(params[:indexing], params[:match])
+             .in_location(params[:location])
   end
 
   def registration_open?
