@@ -5,7 +5,7 @@ class ConferencesController < ApplicationController
 
   def index
     @filters = filter_params
-    @conferences = Conference.filtered(@filters)
+    @conferences = Conference.filtered(@filters).includes(:icore_entry)
     @locations = Conference.published.upcoming.reorder(:location).distinct.pluck(:location)
   end
 
@@ -57,6 +57,6 @@ class ConferencesController < ApplicationController
 
   def conference_params
     params.require(:conference).permit(:title, :description, :location, :start_date, :end_date,
-                                       :submission_deadline, :website_url, :is_scopus, :is_elibrary)
+                                       :submission_deadline, :website_url, :is_scopus, :is_elibrary, :acronym)
   end
 end

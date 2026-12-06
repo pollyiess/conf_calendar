@@ -19,6 +19,8 @@ gem "tailwindcss-rails"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 
+gem "csv"
+
 # Аутентификация пользователей
 gem "devise"
 gem "rails-i18n"
@@ -52,7 +54,6 @@ group :development, :test do
   gem "brakeman", require: false
   gem "rubocop-rails-omakase", require: false
 
-  # Инструменты для тестирования
   gem "rspec-rails", "~> 6.0"
   gem "factory_bot_rails"
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_20_175614) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_201018) do
   create_table "bookmarks", force: :cascade do |t|
     t.integer "user_id", null: false
     t.integer "conference_id", null: false
@@ -35,7 +35,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_20_175614) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "creator_id"
+    t.string "acronym"
+    t.integer "icore_entry_id"
+    t.datetime "icore_checked_at"
     t.index ["creator_id"], name: "index_conferences_on_creator_id"
+    t.index ["icore_entry_id"], name: "index_conferences_on_icore_entry_id"
+  end
+
+  create_table "icore_entries", force: :cascade do |t|
+    t.string "source", null: false
+    t.string "title", null: false
+    t.string "normalized_title", null: false
+    t.string "acronym"
+    t.string "acronym_key"
+    t.string "rank", null: false
+    t.integer "external_id"
+    t.string "dblp_url"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["source", "acronym_key"], name: "index_icore_entries_on_source_and_acronym_key"
+    t.index ["source", "normalized_title"], name: "index_icore_entries_on_source_and_normalized_title"
+    t.index ["source", "title"], name: "index_icore_entries_on_source_and_title", unique: true
   end
 
   create_table "users", force: :cascade do |t|
@@ -52,5 +72,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_20_175614) do
 
   add_foreign_key "bookmarks", "conferences"
   add_foreign_key "bookmarks", "users"
+  add_foreign_key "conferences", "icore_entries"
   add_foreign_key "conferences", "users", column: "creator_id"
 end

@@ -7,6 +7,11 @@
 
   <% input = "w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" %>
   <div><%= f.label :title, class: "text-sm font-medium" %><%= f.text_field :title, class: input %></div>
+  <div>
+    <%= f.label :acronym, class: "text-sm font-medium" %>
+    <%= f.text_field :acronym, placeholder: "Например, WEBIST (необязательно)", class: input %>
+    <p class="mt-1 text-xs text-slate-400">Рейтинг ICORE определяется автоматически по названию или аббревиатуре.</p>
+  </div>
   <div><%= f.label :description, class: "text-sm font-medium" %><%= f.text_area :description, rows: 5, class: input %></div>
   <div><%= f.label :location, class: "text-sm font-medium" %><%= f.text_field :location, class: input %></div>
   <div><%= f.label :website_url, class: "text-sm font-medium" %><%= f.url_field :website_url, placeholder: "https://", class: input %></div>

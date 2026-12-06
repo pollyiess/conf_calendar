@@ -1,0 +1,11 @@
+<%# locals: conference %>
+<% if conference.icore_checked_at %>
+  <% entry = conference.icore_entry %>
+    <% if entry %>
+    <span title="<%= entry.badge_title %>"
+          class="inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold <%= icore_rank_classes(entry.rank) %>"><%= entry.badge_text %></span>
+  <% else %>
+    <span title="Конференции нет в списке ICORE"
+          class="inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-medium bg-slate-50 text-slate-400 border-slate-200">Нет в ICORE</span>
+  <% end %>
+<% end %>

@@ -1,12 +1,15 @@
 demo  = User.find_or_create_by!(email: "demo@example.com")  { |u| u.password = "password123" }
 User.find_or_create_by!(email: "demo2@example.com") { |u| u.password = "password123" }
 
+icore_file = Rails.root.join("db/data/icore2026.csv")
+IcoreImporter.new(icore_file).call if File.exist?(icore_file)
+
 today = Date.current
 [
-  { title: "International Conference on Software Engineering & AI", location: "Москва, Россия",
+  { title: "International Conference on Web Information Systems and Technologies", location: "Москва, Россия",
     is_scopus: true, is_elibrary: true, start: 60, deadline: 30,
     description: "Методы искусственного интеллекта и программной инженерии." },
-  { title: "Всероссийский симпозиум по высокопроизводительным вычислениям", location: "Санкт-Петербург, Россия",
+  { title: "International Conference on Concurrency Theory", location: "Санкт-Петербург, Россия",
     is_scopus: false, is_elibrary: true, start: 45, deadline: 20,
     description: "Суперкомпьютерные технологии и параллельное программирование." },
   { title: "Конференция по кибербезопасности и сетевым технологиям", location: "Казань, Россия",

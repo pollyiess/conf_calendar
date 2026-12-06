@@ -6,6 +6,7 @@ class Conference < ApplicationRecord
   after_create_commit  :broadcast_to_catalog
   after_destroy_commit :broadcast_removal_from_catalog
   belongs_to :creator, class_name: "User", optional: true, inverse_of: :created_conferences
+  belongs_to :icore_entry, optional: true
   has_many :bookmarks, dependent: :destroy
   has_many :bookmarked_by_users, through: :bookmarks, source: :user
 
@@ -15,8 +16,11 @@ class Conference < ApplicationRecord
   validates :title, length: { maximum: 200 }
   validates :website_url, presence: true,
             format: { with: /\Ahttps?:\/\/\S+\z/i, message: "должна начинаться с http:// или https://" }
+  validates :acronym, length: { maximum: 30 }
   validate :end_date_after_start_date
   validate :submission_deadline_before_start_date
+
+  before_save :match_icore, if: :icore_match_needed?
 
   scope :upcoming, -> { where("submission_deadline >= ?", Date.current).order(start_date: :asc) }
   scope :in_location, ->(locations) {
@@ -34,6 +38,15 @@ class Conference < ApplicationRecord
       where(columns.map { |column| Conference.arel_table[column].eq(true) }.reduce(:or))
     end
   }
+
+  def rematch_icore!
+    entry = IcoreEntry.find_match(title: title, acronym: acronym)
+    update_columns(icore_entry_id: entry&.id, icore_checked_at: Time.current)
+  end
+
+  def icore_match_needed?
+    new_record? || title_changed? || acronym_changed? || icore_checked_at.nil?
+  end
 
   def self.normalize_indexing(kinds)
     Array(kinds).map(&:to_s) & INDEXING_COLUMNS.keys
@@ -118,6 +131,11 @@ class Conference < ApplicationRecord
   end
 
   private
+
+  def match_icore
+    self.icore_entry = IcoreEntry.find_match(title: title, acronym: acronym)
+    self.icore_checked_at = Time.current
+  end
 
   def end_date_after_start_date
     return if end_date.blank? || start_date.blank?
